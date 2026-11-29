@@ -5,7 +5,7 @@ import { addMonths, monthLabel, monthSummary, offeringDrivesBudget, planOf, sum,
 import { LineList, OfferingPanel } from './Offering'
 import { Card, Diff, MoneyInput } from '../components'
 import type { AmountLine, BudgetLine, Group } from '../domain/types'
-import { recurringBudget } from '../domain/recurring'
+import { recurringLines } from '../domain/recurring'
 
 /** 예산 화면 표시 순서 (엑셀 지출계획 시트와 같은 흐름) */
 const BUDGET_ORDER: Group[] = ['예비비', '고정비', '저축', '생활비']
@@ -32,14 +32,28 @@ export function Budget({ go }: { go?: (tab: string) => void }) {
   /** 예산 금액이 자동(헌금 계산·계산란)으로 정해지는 항목 */
   const isAuto = (id: string) => offeringDrivesBudget(data, month, id) || (plan.budgets[id]?.calc?.length ?? 0) > 0
 
-  const rec = recurringBudget(data, month)
-  const recDiffers = [...rec].filter(([id, amt]) => !isAuto(id) && (plan.budgets[id]?.amount ?? 0) !== amt)
+  // 반복 항목으로 예산 채우기: 고정비·저축은 반복 항목 하나하나를 계산란 줄로, 그 밖의 그룹은 합계 금액만
+  const groupOf = (id: string) => data.categories.find((c) => c.id === id)?.group
+  const sameLines = (a: AmountLine[] = [], b: AmountLine[]) =>
+    a.length === b.length && a.every((l, i) => l.label === b[i].label && l.amount === b[i].amount)
+  const recDiffers = [...recurringLines(data, month)].filter(([id, lines]) => {
+    if (offeringDrivesBudget(data, month, id)) return false
+    const g = groupOf(id)
+    if (g && calcGroup(g)) return !sameLines(plan.budgets[id]?.calc, lines)
+    return !isAuto(id) && (plan.budgets[id]?.amount ?? 0) !== sum(lines.map((l) => l.amount))
+  })
   const fillFromRecurring = () => {
-    const names = recDiffers.map(([id, amt]) => `${data.categories.find((c) => c.id === id)?.name} ${won(amt)}`).join(', ')
-    if (!confirm(`반복 항목 합계로 예산을 바꿀까요?\n${names}`)) return
+    const names = recDiffers
+      .map(([id, lines]) => `${data.categories.find((c) => c.id === id)?.name} ${won(sum(lines.map((l) => l.amount)))}`)
+      .join(', ')
+    if (!confirm(`반복 항목으로 예산을 채울까요? (고정비·저축은 반복 항목별로 계산란에 들어갑니다)\n${names}`)) return
     updatePlan(month, (p) => {
       const budgets = { ...p.budgets }
-      for (const [id, amt] of recDiffers) budgets[id] = { ...(budgets[id] ?? {}), amount: amt }
+      for (const [id, lines] of recDiffers) {
+        const g = groupOf(id)
+        const total = sum(lines.map((l) => l.amount))
+        budgets[id] = g && calcGroup(g) ? { ...(budgets[id] ?? {}), calc: lines.map((l) => ({ ...l })), amount: total } : { ...(budgets[id] ?? {}), amount: total }
+      }
       return { ...p, budgets }
     })
   }
