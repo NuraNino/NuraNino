@@ -2037,3 +2037,12 @@ textarea {
 .done-chip.auto {
   cursor: help;
 }
+/* 계산란 줄: 휴대폰에서 이름이 덜 잘리게 금액 칸을 조금 좁힘 */
+@media (max-width: 560px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) 104px auto;
+  }
+  .line .icon-btn {
+    width: 28px;
+  }
+}

@@ -1,6 +1,6 @@
 import { uid } from './defaults'
 import { categoryMap, incomesOfMonth, txOfMonth } from './calc'
-import type { BudgetData, Group, Income, RecurringRule, Transaction } from './types'
+import type { AmountLine, BudgetData, Group, Income, RecurringRule, Transaction } from './types'
 import { installmentRules } from './installments'
 
 export type DueStatus = 'pending' | 'done' | 'skipped'
@@ -99,6 +99,18 @@ export function recurringBudget(data: BudgetData, month: string): Map<string, nu
   for (const r of [...(data.recurring ?? []), ...installmentRules(data, month)]) {
     if (r.kind !== 'expense' || !r.categoryId || !appliesIn(r, month)) continue
     out.set(r.categoryId, (out.get(r.categoryId) ?? 0) + r.amount)
+  }
+  return out
+}
+
+/** 그 달에 적용되는 반복 지출(할부 포함)을 카테고리별 계산란 줄로 (줄 이름 = 반복 항목 이름) */
+export function recurringLines(data: BudgetData, month: string): Map<string, AmountLine[]> {
+  const out = new Map<string, AmountLine[]>()
+  for (const r of [...(data.recurring ?? []), ...installmentRules(data, month)]) {
+    if (r.kind !== 'expense' || !r.categoryId || !appliesIn(r, month)) continue
+    const lines = out.get(r.categoryId) ?? []
+    lines.push({ id: `rec-${r.id}`, label: r.name, amount: r.amount })
+    out.set(r.categoryId, lines)
   }
   return out
 }
