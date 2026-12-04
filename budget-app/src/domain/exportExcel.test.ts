@@ -59,6 +59,13 @@ describe('엑셀 백업', () => {
     expect(restored.transactions.find((t) => t.memo === '십일조, 선교헌금')?.amount).toBe(395907)
   })
 
+  it('앱 이름을 바꾸기 전(메덩파카) 백업도 복원됨', async () => {
+    const d = sample()
+    const wb = await roundTrip(d)
+    wb[BACKUP_SHEET][0] = ['메덩파카 가계부 백업 v1 (base64)']
+    expect(readBackupFromWorkbook(wb)).toEqual(d)
+  })
+
   it('백업 파일이 아니면 null', () => {
     expect(readBackupFromWorkbook({ 시트1: [['a']] })).toBeNull()
   })

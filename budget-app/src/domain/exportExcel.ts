@@ -10,7 +10,9 @@ import { GROUPS, type BudgetData } from './types'
 import type { Workbook } from './importExcel'
 
 export const BACKUP_SHEET = '_백업데이터'
-const BACKUP_HEADER = '메덩파카 가계부 백업 v1 (base64)'
+const BACKUP_HEADER = '매덩파카 가계부 백업 v1 (base64)'
+/** 앱 이름을 바꾸기 전(메덩파카)에 만든 백업도 복원되도록 */
+const OLD_BACKUP_HEADERS = ['메덩파카 가계부 백업 v1 (base64)']
 
 /** 엑셀이 셀 앞뒤 공백을 지울 수 있어서 JSON을 공백 없는 base64(UTF-8)로 담음 */
 function toBase64(text: string): string {
@@ -58,7 +60,7 @@ export function buildBackupSheets(data: BudgetData, now = new Date()): SheetSpec
     sheet: '안내',
     columns: [{ width: 90 }],
     data: [
-      [{ value: '메덩파카 가계부 백업', fontWeight: 'bold' }],
+      [{ value: '매덩파카 가계부 백업', fontWeight: 'bold' }],
       [`만든 시각: ${now.toLocaleString('ko-KR')}`],
       [`지출 ${data.transactions.length}건 · 수입 ${data.incomes.length}건 · 예산 ${Object.keys(data.plans).length}개월`],
       [''],
@@ -196,7 +198,8 @@ export function buildBackupSheets(data: BudgetData, now = new Date()): SheetSpec
 /** 엑셀 백업의 "_백업데이터" 시트에서 전체 데이터를 되살림. 백업 파일이 아니면 null */
 export function readBackupFromWorkbook(wb: Workbook): unknown | null {
   const rows = wb[BACKUP_SHEET]
-  if (!rows || String(rows[0]?.[0] ?? '').trim() !== BACKUP_HEADER) return null
+  const header = String(rows?.[0]?.[0] ?? '').trim()
+  if (!rows || (header !== BACKUP_HEADER && !OLD_BACKUP_HEADERS.includes(header))) return null
   const b64 = rows
     .slice(1)
     .map((r) => (r[0] === null || r[0] === undefined ? '' : String(r[0]).trim()))
