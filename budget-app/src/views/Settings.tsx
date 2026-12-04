@@ -129,20 +129,25 @@ function ExcelImport() {
   )
 }
 
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
 async function saveFile(blob: Blob, name: string) {
   // 휴대폰(특히 홈 화면 앱)에서는 공유 시트로 "파일에 저장"·메신저 전송, 그 밖에는 바로 내려받기
-  const file = new File([blob], name, { type: blob.type })
+  const type = name.endsWith('.xlsx') ? XLSX_TYPE : blob.type || 'application/octet-stream'
+  const file = new File([blob], name, { type })
   const touch = matchMedia('(pointer: coarse)').matches
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: name })
+      // 파일만 넘김: 제목(title)·문구(text)를 함께 넘기면 iOS "파일에 저장" 등이
+      // 엑셀 대신 그 글자를 .txt 파일로 저장해 버림
+      await navigator.share({ files: [file] })
       return
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
     }
   }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
+  a.href = URL.createObjectURL(file)
   a.download = name
   a.style.display = 'none'
   document.body.appendChild(a) // 문서에 붙여야 파일 이름이 지켜지는 브라우저가 있음
