@@ -174,7 +174,7 @@ function Backup() {
         import('../domain/exportExcel'),
       ])
       const blob = await writeXlsxFile(buildBackupSheets(data) as never, {}).toBlob()
-      await saveFile(blob, `${todayISO().replace(/-/g, '')}_메덩파카_가계부_백업.xlsx`)
+      await saveFile(blob, `${todayISO().replace(/-/g, '')}_매덩파카_가계부_백업.xlsx`)
     } catch (e) {
       setMsg(`백업 파일을 만들지 못했습니다: ${(e as Error).message}`)
     } finally {
