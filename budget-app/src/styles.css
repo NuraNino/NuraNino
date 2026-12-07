@@ -2046,3 +2046,8 @@ textarea {
     width: 28px;
   }
 }
+
+/* 스크롤로 이동할 때 화면 맨 위에 딱 붙지 않게 약간 여백 */
+.scroll-anchor {
+  scroll-margin-top: 12px;
+}
