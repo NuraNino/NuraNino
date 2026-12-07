@@ -101,7 +101,8 @@ export function Transactions({ go }: { go: (tab: string) => void }) {
       amount: t.amount,
       note: t.note ?? '',
     })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    // 맨 위(반복 항목 안내)가 아니라 수정 창으로 바로 이동
+    requestAnimationFrame(() => document.getElementById('tx-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   const remove = (id: string) => {
@@ -129,6 +130,7 @@ export function Transactions({ go }: { go: (tab: string) => void }) {
   return (
     <div className="stack">
       <RecurringDue onManage={() => go('settings')} />
+      <div id="tx-form" className="scroll-anchor">
       <Card title={editing ? '지출 수정' : '지출 입력'}>
         <form className="form" onSubmit={submit}>
           <div className="seg" role="radiogroup" aria-label="큰 항목">
@@ -215,6 +217,7 @@ export function Transactions({ go }: { go: (tab: string) => void }) {
           </div>
         </form>
       </Card>
+      </div>
 
       <Card
         title={`지출 내역 · ${won(sum(list.map((t) => t.amount)))}`}
